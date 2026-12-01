@@ -20,6 +20,8 @@ class StashService extends Component
             $element = $event->element;
             if (!$element instanceof Entry) return;
             if (ElementHelper::isDraftOrRevision($element) || $element->propagating) return;
+            // A new entry has no old URL, and Entry::find()->id(null) would match any entry
+            if (!$element->id) return;
             
             $allUrls = self::getAllUrls($element);
             foreach ($allUrls as $siteId => $url) {
