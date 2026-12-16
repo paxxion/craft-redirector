@@ -4,6 +4,7 @@
 
 ### Changed
 - Changing the URL of a disabled or pending entry now creates a redirect from its old URL too
+- Only 404 errors are now redirected or logged in the Audit; other errors (500, database, template errors) are left to Craft's error handler
 
 ### Fixed
 - Fixed an error when a new entry was saved outside the control panel with `devMode` on ([#1](https://github.com/paxxion/craft-redirector/issues/1))

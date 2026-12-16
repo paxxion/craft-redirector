@@ -25,12 +25,13 @@ class RedirectService extends Component
             $exception = $event->exception;
 
             // if runtime error exception retrieve previous exception (example twig template fired 404)
-            if ($exception instanceof RuntimeError) {
-                $exception = $exception->getPrevious() ?? null;
+            // (same unwrapping Craft's ErrorHandler does before checking for a 404)
+            if ($exception instanceof RuntimeError && $exception->getPrevious() !== null) {
+                $exception = $exception->getPrevious();
             }
 
-            // if exception status code is not 404 then return
-            if ($exception instanceof HttpException && $exception->statusCode !== 404) {
+            // handle only real 404s: any other error (500, database, twig...) must not be redirected or logged
+            if (!$exception instanceof HttpException || $exception->statusCode !== 404) {
                 return;
             }
 
