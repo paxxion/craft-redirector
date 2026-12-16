@@ -4,6 +4,7 @@ namespace paxxion\craftredirector\controllers\cp;
 
 use Carbon\Carbon;
 use Craft;
+use craft\db\Table;
 use craft\helpers\UrlHelper;
 use craft\web\UploadedFile;
 use DateTime;
@@ -18,6 +19,9 @@ use yii\web\Response;
 
 class RedirectsController extends BaseCpController
 {
+    private const MATCH_TYPES = ['exact', 'regex'];
+    private const HTTP_CODES = [301, 302, 307, 308, 410];
+
     public function actionRedirectToIndex():Response
     {
         return $this->redirect(UrlHelper::cpurl('redirector/audit'));
@@ -69,7 +73,6 @@ class RedirectsController extends BaseCpController
         }
 
         $redirectsRows = $this->getQuery($postData, $siteByHandle);
-        $redirectsRows = $redirectsRows->joinWith(['site']);
 
         // pagination
         $totalCount = (clone $redirectsRows)->count();
@@ -209,7 +212,10 @@ class RedirectsController extends BaseCpController
         }
 
         $redirects = $this->getQuery($postData, $siteByHandle);
-        $redirects = $redirects->select($columns)->asArray()->all();
+        $redirects = $redirects
+            ->select(array_map(fn($column) => RedirectRecord::tableName() . '.' . $column, $columns))
+            ->asArray()
+            ->all();
         
         $fp = fopen('php://temp', 'r+');
         fputcsv($fp, $columns);
@@ -575,89 +581,103 @@ class RedirectsController extends BaseCpController
 
     private function getQuery($postData, $siteByHandle)
     {
-        $sortField = $postData['sortField'];
-        $sortDirection = strtoupper($postData['sortDirection']);
-        $filters = $postData['filters'];
+        $table = RedirectRecord::tableName();
 
         // query
         $filterConditions = ['and'];
-        $redirectsRows = RedirectRecord::find();
+        $redirectsRows = RedirectRecord::find()->joinWith(['site']);
 
         // filters enabled
-        if ($filters['enabled']) {
+        $enabled = $this->getFilter($postData, 'enabled');
+        if (in_array($enabled, ['yes', 'no'], true)) {
             $filterConditions[] = [
-                '{{%redirector_redirects}}.enabled' => $filters['enabled'] == 'yes' ? true : false,
+                "$table.enabled" => $enabled === 'yes',
             ];
         }
 
         // filters site
-        if ($filters['site']) {
+        $site = $this->getFilter($postData, 'site');
+        if ($site !== '' && isset($siteByHandle[$site])) {
             $filterConditions[] = [
-                'siteId' => $siteByHandle[$filters['site']]['id']
+                "$table.siteId" => $siteByHandle[$site]['id'],
             ];
         }
 
         // filters old url
-        if ($filters['oldUrl']) {
+        $oldUrl = $this->getFilter($postData, 'oldUrl');
+        if ($oldUrl !== '') {
             $filterConditions[] = [
                 'like',
-                'oldUrl',
-                $filters['oldUrl'],
+                "$table.oldUrl",
+                $oldUrl,
             ];
         }
 
         // filters new url
-        if ($filters['newUrl']) {
+        $newUrl = $this->getFilter($postData, 'newUrl');
+        if ($newUrl !== '') {
             $filterConditions[] = [
                 'like',
-                'newUrl',
-                $filters['newUrl'],
+                "$table.newUrl",
+                $newUrl,
             ];
         }
 
         // match type
-        if ($filters['matchType']) {
+        $matchType = $this->getFilter($postData, 'matchType');
+        if (in_array($matchType, self::MATCH_TYPES, true)) {
             $filterConditions[] = [
-                'matchType' => $filters['matchType']
+                "$table.matchType" => $matchType,
             ];
         }
 
         // http code
-        if ($filters['httpCode']) {
+        $httpCode = $this->getFilter($postData, 'httpCode');
+        if (in_array((int)$httpCode, self::HTTP_CODES, true)) {
             $filterConditions[] = [
-                'httpCode' => $filters['httpCode']
+                "$table.httpCode" => (int)$httpCode,
             ];
         }
 
         // filters date from
-        if ($filters['dateFrom']) {
-            $dateFrom = new DateTime($filters['dateFrom'], new DateTimeZone(Craft::$app->getTimeZone()));
+        $filterDateFrom = $this->getFilter($postData, 'dateFrom');
+        if ($filterDateFrom !== '') {
+            $dateFrom = new DateTime($filterDateFrom, new DateTimeZone(Craft::$app->getTimeZone()));
             $dateFrom->setTimezone(new DateTimeZone('UTC'));
             $filterConditions[] = [
                 '>=',
-                'dateLastHit',
+                "$table.dateLastHit",
                 $dateFrom->format('Y-m-d H:i:s')
             ];
         }
 
         // filters date to
-        if ($filters['dateTo']) {
-            $dateTo = new DateTime($filters['dateTo'], new DateTimeZone(Craft::$app->getTimeZone()));
+        $filterDateTo = $this->getFilter($postData, 'dateTo');
+        if ($filterDateTo !== '') {
+            $dateTo = new DateTime($filterDateTo, new DateTimeZone(Craft::$app->getTimeZone()));
             $dateTo->setTime(23, 59, 59);
             $dateTo->setTimezone(new DateTimeZone('UTC'));
             $filterConditions[] = [
                 '<=',
-                'dateLastHit',
+                "$table.dateLastHit",
                 $dateTo->format('Y-m-d H:i:s')
             ];
         }
-        
+
         // apply filter conditions
         $redirectsRows = $redirectsRows->where($filterConditions);
 
-        // sort order
-        $redirectsRows = $redirectsRows
-            ->orderBy($sortField . ' ' . $sortDirection . ', {{%redirector_redirects}}.id ' . $sortDirection);
+        // sort order (only whitelisted columns)
+        $redirectsRows = $redirectsRows->orderBy($this->getSortOrder($postData, [
+            'oldUrl' => "$table.oldUrl",
+            'newUrl' => "$table.newUrl",
+            'sites.name' => Table::SITES . '.name',
+            'matchType' => "$table.matchType",
+            'priority' => "$table.priority",
+            'httpCode' => "$table.httpCode",
+            'totalHits' => "$table.totalHits",
+            'dateLastHit' => "$table.dateLastHit",
+        ], 'dateLastHit', "$table.id"));
 
         return $redirectsRows;
     }

@@ -8,9 +8,11 @@
 
 ### Fixed
 - Fixed an error when a new entry was saved outside the control panel with `devMode` on ([#1](https://github.com/paxxion/craft-redirector/issues/1))
+- Fixed the CSV export of Redirects and Audit failing when the list was sorted by site
 
 ### Security
 - Every control panel action now requires the “Redirector → Enable” permission; before, it only hid the navigation item
+- Fixed an SQL injection in the sorting of the Redirects and Audit lists: only known columns and directions are accepted now, and list filters only accept their allowed values
 
 ## 1.0.7 - 2026-02-05
 

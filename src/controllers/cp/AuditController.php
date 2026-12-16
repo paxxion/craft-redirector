@@ -4,6 +4,7 @@ namespace paxxion\craftredirector\controllers\cp;
 
 use Carbon\Carbon;
 use Craft;
+use craft\db\Table;
 use craft\web\Response;
 use DateTime;
 use DateTimeZone;
@@ -60,7 +61,6 @@ class AuditController extends BaseCpController
         }
         
         $notFoundRows = $this->getQuery($postData, $siteByHandle);
-        $notFoundRows = $notFoundRows->joinWith(['site']);
 
         // pagination
         $totalCount = (clone $notFoundRows)->count();
@@ -164,7 +164,10 @@ class AuditController extends BaseCpController
         }
         
         $notFoundRows = $this->getQuery($postData, $siteByHandle);
-        $notFoundRows = $notFoundRows->select($columns)->asArray()->all();
+        $notFoundRows = $notFoundRows
+            ->select(array_map(fn($column) => NotFoundRecord::tableName() . '.' . $column, $columns))
+            ->asArray()
+            ->all();
         
         $fp = fopen('php://temp', 'r+');
         fputcsv($fp, $columns);
@@ -196,65 +199,69 @@ class AuditController extends BaseCpController
 
     private function getQuery($postData, $siteByHandle)
     {
-        $sortField = $postData['sortField'];
-        $sortDirection = strtoupper($postData['sortDirection']);
-        $filters = $postData['filters'];
+        $table = NotFoundRecord::tableName();
 
         // query
         $filterConditions = ['and'];
-        $notFoundRows = NotFoundRecord::find();
+        $notFoundRows = NotFoundRecord::find()->joinWith(['site']);
 
         // filters site
-        if ($filters['site']) {
+        $site = $this->getFilter($postData, 'site');
+        if ($site !== '' && isset($siteByHandle[$site])) {
             $filterConditions[] = [
-                'siteId' => $siteByHandle[$filters['site']]['id']
+                "$table.siteId" => $siteByHandle[$site]['id'],
             ];
         }
 
         // filters url
-        if ($filters['url']) {
+        $url = $this->getFilter($postData, 'url');
+        if ($url !== '') {
             $filterConditions[] = [
                 'like',
-                'url',
-                $filters['url'],
+                "$table.url",
+                $url,
             ];
         }
 
         // filters referrer
-        if ($filters['referrer']) {
+        $referrer = $this->getFilter($postData, 'referrer');
+        if ($referrer !== '') {
             $filterConditions[] = [
                 'like',
-                'lastReferrer',
-                $filters['referrer'],
+                "$table.lastReferrer",
+                $referrer,
             ];
         }
 
         // filters handled
-        if ($filters['handled']) {
+        $handled = $this->getFilter($postData, 'handled');
+        if (in_array($handled, ['yes', 'no'], true)) {
             $filterConditions[] = [
-                'handled' => $filters['handled'] == 'yes' ? true : false,
+                "$table.handled" => $handled === 'yes',
             ];
         }
-        
+
         // filters date from
-        if ($filters['dateFrom']) {
-            $dateFrom = new DateTime($filters['dateFrom'], new DateTimeZone(Craft::$app->getTimeZone()));
+        $filterDateFrom = $this->getFilter($postData, 'dateFrom');
+        if ($filterDateFrom !== '') {
+            $dateFrom = new DateTime($filterDateFrom, new DateTimeZone(Craft::$app->getTimeZone()));
             $dateFrom->setTimezone(new DateTimeZone('UTC'));
             $filterConditions[] = [
                 '>=',
-                'dateLastHit',
+                "$table.dateLastHit",
                 $dateFrom->format('Y-m-d H:i:s')
             ];
         }
 
         // filters date to
-        if ($filters['dateTo']) {
-            $dateTo = new DateTime($filters['dateTo'], new DateTimeZone(Craft::$app->getTimeZone()));
+        $filterDateTo = $this->getFilter($postData, 'dateTo');
+        if ($filterDateTo !== '') {
+            $dateTo = new DateTime($filterDateTo, new DateTimeZone(Craft::$app->getTimeZone()));
             $dateTo->setTime(23, 59, 59);
             $dateTo->setTimezone(new DateTimeZone('UTC'));
             $filterConditions[] = [
                 '<=',
-                'dateLastHit',
+                "$table.dateLastHit",
                 $dateTo->format('Y-m-d H:i:s')
             ];
         }
@@ -262,9 +269,14 @@ class AuditController extends BaseCpController
         // apply filter conditions
         $notFoundRows = $notFoundRows->where($filterConditions);
 
-        // sort order
-        $notFoundRows = $notFoundRows
-            ->orderBy($sortField . ' ' . $sortDirection . ', {{%redirector_not_found}}.id ' . $sortDirection);
+        // sort order (only whitelisted columns)
+        $notFoundRows = $notFoundRows->orderBy($this->getSortOrder($postData, [
+            'sites.name' => Table::SITES . '.name',
+            'url' => "$table.url",
+            'lastReferrer' => "$table.lastReferrer",
+            'totalHits' => "$table.totalHits",
+            'dateLastHit' => "$table.dateLastHit",
+        ], 'dateLastHit', "$table.id"));
 
         return $notFoundRows;
     }
