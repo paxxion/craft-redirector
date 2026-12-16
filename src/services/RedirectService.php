@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Craft;
 use craft\base\Component;
 use Exception;
+use paxxion\craftredirector\helpers\RegexHelper;
 use paxxion\craftredirector\records\NotFoundRecord;
 use paxxion\craftredirector\records\RedirectRecord;
 use paxxion\craftredirector\Redirector;
@@ -146,9 +147,16 @@ class RedirectService extends Component
                 ->all();
                         
             foreach ($redirects as $redirect) {
-                $pattern = '`' . $redirect->oldUrl . '`i';
                 $redirectUrl = $redirect->newUrl;
-                if (preg_match($pattern, $requestedFullUrl, $matches)) {
+                $isMatch = RegexHelper::match($redirect->oldUrl, $requestedFullUrl, $matches);
+
+                // an invalid pattern must not stop the other redirects and the 404 logging
+                if ($isMatch === null) {
+                    Craft::warning('Redirector - skipped redirect ' . $redirect->id . ' with invalid regex: ' . $redirect->oldUrl, __METHOD__);
+                    continue;
+                }
+
+                if ($isMatch) {
                     if (count($matches) > 0) {
                         for ($i=1; $i < count($matches); $i++) {
                             $redirectUrl = str_replace('$' . $i, $matches[$i], $redirectUrl);                            
@@ -180,8 +188,20 @@ class RedirectService extends Component
 
             if ($settings->excludedNotFoundPatterns) {
                 foreach ($settings->excludedNotFoundPatterns as $excludedNotFoundPattern) {
-                    $pattern = '`' . $excludedNotFoundPattern['pattern'] . '`i';
-                    if (preg_match($pattern, $absoluteUrl)) {
+                    $pattern = (string)($excludedNotFoundPattern['pattern'] ?? '');
+                    if ($pattern === '') {
+                        continue;
+                    }
+
+                    $isMatch = RegexHelper::match($pattern, $absoluteUrl);
+
+                    // an invalid pattern must not stop the 404 logging
+                    if ($isMatch === null) {
+                        Craft::warning('Redirector - skipped excluded 404 pattern with invalid regex: ' . $pattern, __METHOD__);
+                        continue;
+                    }
+
+                    if ($isMatch) {
                         $excluded = true;
                         break;
                     }

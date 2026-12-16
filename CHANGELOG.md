@@ -5,10 +5,15 @@
 ### Changed
 - Changing the URL of a disabled or pending entry now creates a redirect from its old URL too
 - Only 404 errors are now redirected or logged in the Audit; other errors (500, database, template errors) are left to Craft's error handler
+- RegEx redirects are now saved exactly as written: a `/` is no longer added at the start or removed at the end, so patterns anchored with `^` (e.g. `^/old/(.*)$`) work. Existing redirects are unchanged
+- RegEx redirects, CSV imports and excluded 404 patterns are now validated: an invalid regular expression can't be saved
 
 ### Fixed
 - Fixed an error when a new entry was saved outside the control panel with `devMode` on ([#1](https://github.com/paxxion/craft-redirector/issues/1))
 - Fixed the CSV export of Redirects and Audit failing when the list was sorted by site
+- Fixed an invalid regular expression stopping every other RegEx redirect and the Audit logging (a 500 error with `devMode` on); invalid patterns are now skipped and logged
+- Fixed an empty excluded 404 pattern excluding every 404 from the Audit
+- Fixed settings not saved without any message when they were invalid
 
 ### Security
 - Every control panel action now requires the “Redirector → Enable” permission; before, it only hid the navigation item

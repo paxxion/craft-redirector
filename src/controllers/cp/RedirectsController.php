@@ -10,6 +10,7 @@ use craft\web\UploadedFile;
 use DateTime;
 use DateTimeZone;
 use paxxion\craftredirector\assets\RedirectorAssets;
+use paxxion\craftredirector\helpers\RegexHelper;
 use paxxion\craftredirector\records\NotFoundRecord;
 use paxxion\craftredirector\records\RedirectRecord;
 use paxxion\craftredirector\Redirector;
@@ -323,13 +324,38 @@ class RedirectsController extends BaseCpController
                     $siteIds[] = $site->id;
                 }
 
-                foreach ($rows as $row) {
+                foreach ($rows as $rowIndex => $row) {
                     $oldUrl = $row['oldUrl'];
                     $newUrl = $row['newUrl'];
 
                     if ($oldUrl == $newUrl) continue;
 
-                    if (str_starts_with($oldUrl, 'http')) {
+                    $matchType = in_array('matchType', $headers)
+                        ? (
+                            in_array($row['matchType'], self::MATCH_TYPES, true)
+                                ? $row['matchType']
+                                : 'exact'
+                        )
+                        : 'exact';
+
+                    if ($matchType === 'regex') {
+                        // regex patterns are saved as written
+                        $oldUrl = trim($oldUrl);
+
+                        if (!RegexHelper::isValid($oldUrl)) {
+                            $transaction->rollBack();
+
+                            Craft::$app->response->statusCode = 400;
+                            return $this->asJson([
+                                // header is line 1, so the first data row is line 2
+                                'error' => Craft::t('pxx-redirector', 'Invalid regular expression at line {line}: {pattern}', [
+                                    'line' => $rowIndex + 2,
+                                    'pattern' => $oldUrl,
+                                ]),
+                            ]);
+                        }
+                    }
+                    elseif (str_starts_with($oldUrl, 'http')) {
                         $path = '/' . trim(parse_url($oldUrl, PHP_URL_PATH), '/');
                         $query = parse_url($oldUrl, PHP_URL_QUERY);
 
@@ -356,14 +382,6 @@ class RedirectsController extends BaseCpController
                     $siteId = in_array('siteId', $headers)
                         ? (in_array($row['siteId'], $siteIds) ? $row['siteId'] : null)
                         : null;
-
-                    $matchType = in_array('matchType', $headers)
-                        ? (
-                            in_array($row['matchType'], ['exact', 'regex'])
-                                ? $row['matchType']
-                                : 'exact'
-                        )
-                        : 'exact';
 
                     $priority = in_array('priority', $headers)
                         ? (
@@ -521,6 +539,18 @@ class RedirectsController extends BaseCpController
 
         $cleanPostData = $validate->getAttributes();
 
+        // regex patterns are saved as written, paths are normalized to /path
+        $oldUrl = $cleanPostData['matchType'] === 'regex'
+            ? trim($cleanPostData['oldUrl'])
+            : '/' . trim($cleanPostData['oldUrl'], '/');
+
+        if ($cleanPostData['matchType'] === 'regex' && !RegexHelper::isValid($oldUrl)) {
+            Craft::$app->response->statusCode = 400;
+            return $this->asJson([
+                'oldUrl' => [ Craft::t('pxx-redirector', 'Invalid regular expression') ],
+            ]);
+        }
+
         $httpCode = $cleanPostData['httpCode'];
         if (!in_array($httpCode, [ 301, 302, 307, 308, 410 ])) {
             $httpCode = 301;
@@ -545,7 +575,7 @@ class RedirectsController extends BaseCpController
         $checkRedirectRecord = RedirectRecord::find()
             ->where([
                 'siteId' => $siteIdByHandle[$cleanPostData['siteHandle']] ?? NULL,
-                'oldUrl' => '/' . trim($cleanPostData['oldUrl'], '/')
+                'oldUrl' => $oldUrl,
             ])
             ->one();
         if (!is_null($checkRedirectRecord) && (is_null($redirectRecord) || $checkRedirectRecord->id != $redirectRecord->id)) {
@@ -560,7 +590,7 @@ class RedirectsController extends BaseCpController
         }
         $redirectRecord->enabled = $cleanPostData['enabled'];
         $redirectRecord->siteId = $siteIdByHandle[$cleanPostData['siteHandle']] ?? NULL;
-        $redirectRecord->oldUrl = '/' . trim($cleanPostData['oldUrl'], '/');
+        $redirectRecord->oldUrl = $oldUrl;
         $redirectRecord->newUrl = '/' . trim($cleanPostData['newUrl'], '/');
         $redirectRecord->matchType = $cleanPostData['matchType'];
         $redirectRecord->priority = $cleanPostData['priority'];

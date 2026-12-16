@@ -65,6 +65,9 @@
                     <p>
                         {{ 'In case of RegEx match type, RegEx patterns can be defined in Redirect From URL path. (More on <a href="https://regex101.com/" target="_blank">https://regex101.com/</a>)'|t('pxx-redirector')|raw }}
                     </p>
+                    <p>
+                        {{ 'RegEx patterns are matched, case insensitive, against the path and query string without the domain (e.g. <code>/it/page?x=1</code>) and are saved as written: use <code>^</code> and <code>$</code> to anchor them (e.g. <code>^/old/(.*)$</code>).'|t('pxx-redirector')|raw }}
+                    </p>
                 </div>
                 <div x-show="errors.oldUrl" class="tw:text-red-600 tw:mt-1" x-text="errors.oldUrl"></div>
             </div>

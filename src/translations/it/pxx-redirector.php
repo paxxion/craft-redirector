@@ -118,4 +118,10 @@ return [
     'Valid Values' => 'Valori Accettati',
     'Verify connection' => 'Verifica connessione',
     'Yes' => 'Si',
+    'Couldn’t save settings.' => 'Impossibile salvare le impostazioni.',
+    'Invalid regular expression' => 'Espressione regolare non valida',
+    'Invalid regular expression at line {line}: {pattern}' => 'Espressione regolare non valida alla riga {line}: {pattern}',
+    'Invalid regular expression: {patterns}' => 'Espressione regolare non valida: {patterns}',
+    'RegEx patterns are matched, case insensitive, against the path and query string without the domain (e.g. <code>/it/page?x=1</code>) and are saved as written: use <code>^</code> and <code>$</code> to anchor them (e.g. <code>^/old/(.*)$</code>).' => 'I pattern RegEx vengono confrontati, senza distinzione tra maiuscole e minuscole, con percorso e query string senza il dominio (es. <code>/it/pagina?x=1</code>) e vengono salvati così come sono scritti: usa <code>^</code> e <code>$</code> per ancorarli (es. <code>^/vecchia/(.*)$</code>).',
+    'Settings saved.' => 'Impostazioni salvate.',
 ];
