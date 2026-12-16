@@ -219,7 +219,7 @@
                         'message': '',
                     };
 
-                    axios.get('{{ cpUrl('redirector/ai/verify-connection') }}')
+                    axios.post('{{ cpUrl('redirector/ai/verify-connection') }}')
                         .then(function(response) {
                             let responseData = response.data;
 
@@ -243,7 +243,7 @@
                         'message': '',
                     };
 
-                    axios.get('{{ cpUrl('redirector/ai/generate-knowledge-base') }}')
+                    axios.post('{{ cpUrl('redirector/ai/generate-knowledge-base') }}')
                         .then(function(response) {
                             let responseData = response.data;
 
@@ -268,7 +268,7 @@
                         'message': '',
                     };
 
-                    axios.get('{{ cpUrl('redirector/ai/upload-knowledge-base') }}')
+                    axios.post('{{ cpUrl('redirector/ai/upload-knowledge-base') }}')
                         .then(function(response) {
                             let responseData = response.data;
 

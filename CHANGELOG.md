@@ -18,6 +18,7 @@
 ### Security
 - Every control panel action now requires the “Redirector → Enable” permission; before, it only hid the navigation item
 - Fixed an SQL injection in the sorting of the Redirects and Audit lists: only known columns and directions are accepted now, and list filters only accept their allowed values
+- The AI actions (verify connection, generate and upload knowledge base) now accept only POST requests with a CSRF token; before, a link opened by a control panel user could run them
 
 ## 1.0.7 - 2026-02-05
 

@@ -10,6 +10,9 @@ class AiController extends BaseCpController
 {
     public function actionVerifyConnection():Response
     {
+        // POST only: these actions write files and/or call OpenAI (with a cost), so they need CSRF protection
+        $this->requirePostRequest();
+
         return $this->asJson(AiService::verifyConnection());
     }
 
@@ -23,11 +26,17 @@ class AiController extends BaseCpController
 
     public function actionGenerateKnowledgeBase():Response
     {
+        // POST only: these actions write files and/or call OpenAI (with a cost), so they need CSRF protection
+        $this->requirePostRequest();
+
         return $this->asJson(AiService::generateKnowledgeBase());
     }
 
     public function actionUploadKnowledgeBase():Response
     {
+        // POST only: these actions write files and/or call OpenAI (with a cost), so they need CSRF protection
+        $this->requirePostRequest();
+
         return $this->asJson(AiService::uploadKnowledgeBase());
     }
 }
