@@ -1,6 +1,9 @@
 # Release Notes for Redirector
 
-## Unreleased
+## 1.0.8 - 2026-12-16
+
+### Changed
+- Changing the URL of a disabled or pending entry now creates a redirect from its old URL too
 
 ### Fixed
 - Fixed an error when a new entry was saved outside the control panel with `devMode` on ([#1](https://github.com/paxxion/craft-redirector/issues/1))

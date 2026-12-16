@@ -123,9 +123,15 @@ class StashService extends Component
     {
         $urls = [];
 
+        // Entry::find()->id(null) would match any entry
+        if (!$element->id) {
+            return $urls;
+        }
+
         $sites = Craft::$app->getSites()->getAllSites();
         foreach ($sites as $site) {
-            $entry = Entry::find()->id($element->id)->siteId($site->id)->one();
+            // status(null) so disabled and pending entries keep their redirects when their URL changes
+            $entry = Entry::find()->id($element->id)->siteId($site->id)->status(null)->one();
             if ($entry && $entry->getUrl()) {
                 $urls[$site->id] = '/' . trim(parse_url($entry->getUrl(), PHP_URL_PATH), '/');
             }
