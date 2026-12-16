@@ -5,7 +5,6 @@ namespace paxxion\craftredirector\controllers\cp;
 use Carbon\Carbon;
 use Craft;
 use craft\helpers\UrlHelper;
-use craft\web\Controller;
 use craft\web\UploadedFile;
 use DateTime;
 use DateTimeZone;
@@ -17,10 +16,8 @@ use yii\base\DynamicModel;
 use yii\data\Pagination;
 use yii\web\Response;
 
-class RedirectsController extends Controller
+class RedirectsController extends BaseCpController
 {
-    protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_NEVER;
-    
     public function actionRedirectToIndex():Response
     {
         return $this->redirect(UrlHelper::cpurl('redirector/audit'));

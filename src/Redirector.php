@@ -36,6 +36,12 @@ use paxxion\craftredirector\services\StashService;
  */
 class Redirector extends Plugin
 {
+    /**
+     * Permission required to use the plugin in the control panel.
+     * Keep this name: existing installs already grant it to their users.
+     */
+    public const PERMISSION_ACCESS = 'accessPlugin-redirector';
+
     public string $schemaVersion = '1.0.8';
     public bool $hasCpSections = true;
     public bool $hasCpSettings = true;
@@ -129,7 +135,7 @@ class Redirector extends Plugin
             Cp::EVENT_REGISTER_CP_NAV_ITEMS,
             function(RegisterCpNavItemsEvent $event) {
                 $user = Craft::$app->getUser()->getIdentity();
-                if (!$user->can('accessPlugin-redirector')) {
+                if (!$user->can(self::PERMISSION_ACCESS)) {
                     return;
                 }
 
@@ -165,7 +171,7 @@ class Redirector extends Plugin
                 $event->permissions[] = [
                     'heading' => Craft::t('pxx-redirector', 'Redirector'),
                     'permissions' => [
-                        'accessPlugin-redirector' => [
+                        self::PERMISSION_ACCESS => [
                             'label' => Craft::t('pxx-redirector', 'Enable'),
                         ],
                     ],

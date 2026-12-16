@@ -3,15 +3,12 @@
 namespace paxxion\craftredirector\controllers\cp;
 
 use Craft;
-use craft\web\Controller;
 use craft\web\Response;
 use paxxion\craftredirector\Redirector;
 use paxxion\craftredirector\services\cp\AiService;
 
-class SettingsController extends Controller
+class SettingsController extends BaseCpController
 {
-    protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_NEVER;
-    
     public function actionIndex():Response
     {
         $generatedKBDate = AiService::getGeneratedKnowledgeBaseDate();

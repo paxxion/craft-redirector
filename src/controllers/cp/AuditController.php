@@ -4,7 +4,6 @@ namespace paxxion\craftredirector\controllers\cp;
 
 use Carbon\Carbon;
 use Craft;
-use craft\web\Controller;
 use craft\web\Response;
 use DateTime;
 use DateTimeZone;
@@ -12,10 +11,8 @@ use paxxion\craftredirector\assets\RedirectorAssets;
 use paxxion\craftredirector\records\NotFoundRecord;
 use yii\data\Pagination;
 
-class AuditController extends Controller
+class AuditController extends BaseCpController
 {
-    protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_NEVER;
-
     public function actionIndex():Response
     {
         Craft::$app->getView()->registerAssetBundle(RedirectorAssets::class);

@@ -3,14 +3,11 @@
 namespace paxxion\craftredirector\controllers\cp;
 
 use Craft;
-use craft\web\Controller;
 use craft\web\Response;
 use paxxion\craftredirector\services\cp\AiService;
 
-class AiController extends Controller
+class AiController extends BaseCpController
 {
-    protected array|bool|int $allowAnonymous = self::ALLOW_ANONYMOUS_NEVER;
-    
     public function actionVerifyConnection():Response
     {
         return $this->asJson(AiService::verifyConnection());
