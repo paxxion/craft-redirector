@@ -42,7 +42,7 @@ class Redirector extends Plugin
      */
     public const PERMISSION_ACCESS = 'accessPlugin-redirector';
 
-    public string $schemaVersion = '1.0.8';
+    public string $schemaVersion = '1.0.10';
     public bool $hasCpSections = true;
     public bool $hasCpSettings = true;
 
