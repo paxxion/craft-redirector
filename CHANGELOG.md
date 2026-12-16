@@ -1,5 +1,10 @@
 # Release Notes for Redirector
 
+## Unreleased
+
+### Fixed
+- Fixed an error when a new entry was saved outside the control panel with `devMode` on ([#1](https://github.com/paxxion/craft-redirector/issues/1))
+
 ## 1.0.7 - 2026-02-05
 
 ### Fixed
