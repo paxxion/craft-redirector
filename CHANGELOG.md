@@ -1,6 +1,6 @@
 # Release Notes for Redirector
 
-## 1.0.8 - 2026-12-16
+## 1.0.10 - 2026-12-16
 
 ### Changed
 - Changing the URL of a disabled or pending entry now creates a redirect from its old URL too
